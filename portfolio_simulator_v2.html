@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Portfolio Simulator — Steven</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0c0e;--surface:#141418;--surface2:#1c1c22;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.12);
+  --text:#f0efe8;--text2:#888780;--text3:#555450;
+  --bull:#1D9E75;--bull-l:#5DCAA5;
+  --bullopt:#00C896;--bullopt-l:#7FEDD4;
+  --base:#7F77DD;--base-l:#AFA9EC;
+  --bear:#EF9F27;--bear-l:#FAC775;
+  --worst:#E24B4A;--worst-l:#F09595;
+  --brkb:#378ADD;--brkb-l:#85B7EB;
+  --cash:#B4B2A9;--cash-l:#D3D1C7;
+  --prop:#D4537E;--prop-l:#ED93B1;
+  --mpf:#BA7517;--mpf-l:#EF9F27;
+  --accent:#5DCAA5;
+  --mono:'DM Mono',monospace;--sans:'DM Sans',sans-serif;
+  --r:12px;--pad:1rem 1.25rem;
+}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14px;line-height:1.6;min-height:100vh;padding:1.25rem 1rem}
+@media(min-width:640px){body{padding:2rem 1.5rem}}
+
+.hdr{margin-bottom:1.5rem;border-bottom:.5px solid var(--border2);padding-bottom:1rem}
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start}
+h1{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--text2);letter-spacing:.12em;text-transform:uppercase}
+@media(min-width:640px){h1{font-size:13px}}
+.tag{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.05em;margin-top:3px}
+.live{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:.08em;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+.section-div{display:flex;align-items:center;gap:10px;margin:1.5rem 0 1rem}
+.section-div span{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.section-div::before,.section-div::after{content:'';flex:1;height:.5px;background:var(--border)}
+.illiq-note{font-family:var(--mono);font-size:10px;color:var(--text3);text-align:center;margin-bottom:1rem;letter-spacing:.04em}
+
+.engines{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:1rem}
+@media(min-width:640px){.engines{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.illiq-engines{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+@media(min-width:640px){.illiq-engines{grid-template-columns:repeat(2,minmax(0,1fr));max-width:480px}}
+
+.ecard{background:var(--surface);border:.5px solid var(--border2);border-radius:var(--r);padding:var(--pad)}
+.ecard.illiq{background:rgba(20,20,24,0.6);border-color:rgba(255,255,255,0.06)}
+
+.etag{font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;font-weight:500;margin-bottom:.875rem;padding:3px 8px;border-radius:4px;display:inline-block}
+.tag-ai  {background:rgba(29,158,117,.15);color:var(--bull-l)}
+.tag-brkb{background:rgba(55,138,221,.15);color:var(--brkb-l)}
+.tag-cash{background:rgba(180,178,169,.12);color:var(--cash-l)}
+.tag-prop{background:rgba(212,83,126,.12);color:var(--prop-l)}
+.tag-mpf {background:rgba(186,117,23,.12);color:var(--mpf-l)}
+
+.cg{margin-bottom:.85rem}
+.cg:last-child{margin-bottom:0}
+.cg label{display:block;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.cr{display:flex;align-items:center;gap:10px}
+.cr input[type=range]{flex:1;-webkit-appearance:none;height:3px;background:var(--border2);border-radius:2px;outline:none;cursor:pointer;min-width:0;touch-action:pan-y}
+.cr input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;cursor:pointer;transition:transform .15s}
+.cr input[type=range]:active::-webkit-slider-thumb{transform:scale(1.15)}
+#r-start::-webkit-slider-thumb{background:var(--bull-l)}
+#r-floor::-webkit-slider-thumb{background:var(--text2)}
+#r-years::-webkit-slider-thumb{background:var(--base-l)}
+#r-brkb::-webkit-slider-thumb {background:var(--brkb-l)}
+#r-brate::-webkit-slider-thumb{background:var(--brkb-l)}
+#r-cash::-webkit-slider-thumb {background:var(--cash-l)}
+#r-prop::-webkit-slider-thumb {background:var(--prop-l)}
+#r-mpf::-webkit-slider-thumb  {background:var(--mpf-l)}
+#r-igrow::-webkit-slider-thumb{background:rgba(180,178,169,.8)}
+.cv{font-family:var(--mono);font-size:13px;font-weight:500;min-width:74px;text-align:right;flex-shrink:0}
+.note-text{font-family:var(--mono);font-size:10px;color:var(--text3);padding:5px 0;line-height:1.5}
+
+.global-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.mrow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+@media(min-width:640px){.mrow{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.mc{background:var(--surface);border:.5px solid var(--border);border-radius:10px;padding:11px 13px}
+.mc.illiq-mc{background:rgba(20,20,24,.6);border-color:rgba(255,255,255,.05)}
+.ml{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px}
+.mv{font-family:var(--mono);font-size:15px;font-weight:500}
+.ms{font-size:11px;color:var(--text3);margin-top:2px}
+
+.chart-container{background:var(--surface);border:.5px solid var(--border);border-radius:var(--r);padding:var(--pad);margin-bottom:1rem}
+.chart-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:.875rem;flex-wrap:wrap;gap:6px}
+.ctitle{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;text-transform:uppercase}
+.legend{display:flex;gap:6px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--text2);padding:3px 7px 3px 5px;border-radius:4px;border:.5px solid transparent;cursor:pointer;transition:all .15s;user-select:none;-webkit-user-select:none;background:rgba(255,255,255,0.03)}
+.li:hover{background:rgba(255,255,255,0.07);border-color:var(--border2)}
+.li.off{opacity:.3;background:transparent;border-color:transparent}
+.ls{width:14px;height:2px;border-radius:1px;flex-shrink:0}
+.chart-wrap{position:relative;height:240px}
+@media(min-width:640px){.chart-wrap{height:280px}}
+
+.tab-row{display:flex;gap:5px;margin-bottom:.875rem;flex-wrap:wrap}
+.tab-btn{font-family:var(--mono);font-size:9px;letter-spacing:.07em;text-transform:uppercase;padding:5px 10px;border-radius:5px;border:.5px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tab-btn.active{background:var(--surface2);color:var(--text);border-color:rgba(255,255,255,.2)}
+
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+@media(min-width:640px){.sg{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.sc{background:var(--surface);border:.5px solid var(--border);border-radius:10px;padding:12px 13px}
+.st{font-family:var(--mono);font-size:9px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:7px;font-weight:500}
+.se{font-family:var(--mono);font-size:15px;font-weight:500;margin-bottom:1px}
+@media(min-width:640px){.se{font-size:17px}}
+.ss{font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:5px;line-height:1.5}
+.sp{font-family:var(--mono);font-size:11px;margin-bottom:7px}
+.sd{font-size:11px;color:var(--text2);border-top:.5px solid var(--border);padding-top:7px;line-height:1.55}
+.strough{font-family:var(--mono);font-size:9px;margin-top:6px;padding:3px 7px;border-radius:4px;display:inline-block}
+.fw{background:rgba(226,75,74,.12);color:#F09595}
+.fo{background:rgba(29,158,117,.10);color:#5DCAA5}
+.foa{background:rgba(239,159,39,.12);color:#FAC775}
+
+.conviction-box{border-radius:var(--r);padding:12px 16px;margin-bottom:1rem;border:.5px solid rgba(239,68,68,.4);background:rgba(239,68,68,.06)}
+.conviction-title{font-family:var(--mono);font-size:10px;color:#FCA5A5;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+.conviction-body{font-size:12px;color:var(--text2);line-height:1.65}
+.conviction-body strong{color:#FCA5A5;font-weight:500}
+
+.nw-table{width:100%;border-collapse:collapse;margin-bottom:1rem}
+.nw-table th{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:6px 8px;border-bottom:.5px solid var(--border2)}
+.nw-table td{font-family:var(--mono);font-size:11px;padding:6px 8px;border-bottom:.5px solid var(--border);vertical-align:top}
+.nw-table tr:last-child td{border-bottom:none}
+.nw-table .total-row td{color:var(--text);font-weight:500;border-top:.5px solid var(--border2);border-bottom:none;padding-top:8px}
+
+.insight-bar{background:var(--surface);border:.5px solid var(--border2);border-left:2px solid var(--base);border-radius:0 10px 10px 0;padding:11px 14px;font-size:12px;color:var(--text2);line-height:1.65;margin-bottom:1rem}
+.insight-bar span{color:var(--text);font-weight:500}
+.footer{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.04em;text-align:center;line-height:1.8;padding-bottom:.5rem}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-top">
+    <div>
+      <h1>Portfolio Simulator — Four Scenario Model</h1>
+      <p class="tag">HKD · Jun 2026 – Jun 2031 · Steven</p>
+    </div>
+    <div class="live"><div class="dot"></div>LIVE</div>
+  </div>
+</div>
+
+<!-- LIQUID ENGINES -->
+<div class="engines">
+  <div class="ecard">
+    <div class="etag tag-ai">Engine 1 — AI portfolio</div>
+    <div class="cg">
+      <label>Starting value</label>
+      <div class="cr"><input type="range" id="r-start" min="200000" max="2000000" step="10000" value="800000"><span class="cv" id="o-start" style="color:var(--bull-l)">HK$800k</span></div>
+    </div>
+    <div class="cg"><label>Holdings</label><div class="note-text">TQQQ · UPRO · SOXL · MSFT · GOOG · NVDA · AMZN · PLTR · VOO — market returns only, no new contributions</div></div>
+  </div>
+  <div class="ecard">
+    <div class="etag tag-brkb">Engine 2 — BRK/B</div>
+    <div class="cg">
+      <label>Monthly contribution</label>
+      <div class="cr"><input type="range" id="r-brkb" min="0" max="20000" step="500" value="4000"><span class="cv" id="o-brkb" style="color:var(--brkb-l)">HK$4k</span></div>
+    </div>
+    <div class="cg">
+      <label>Annual return</label>
+      <div class="cr"><input type="range" id="r-brate" min="6" max="18" step="1" value="11"><span class="cv" id="o-brate" style="color:var(--brkb-l)">11%/yr</span></div>
+    </div>
+  </div>
+  <div class="ecard">
+    <div class="etag tag-cash">Engine 3 — Cash</div>
+    <div class="cg">
+      <label>Monthly cash saved</label>
+      <div class="cr"><input type="range" id="r-cash" min="0" max="20000" step="500" value="4000"><span class="cv" id="o-cash" style="color:var(--cash-l)">HK$4k</span></div>
+    </div>
+    <div class="cg"><label>Note</label><div class="note-text">0% real return. Pure liquidity — never drops.</div></div>
+  </div>
+</div>
+
+<!-- GLOBAL CONTROLS -->
+<div class="global-row">
+  <div class="ecard">
+    <div class="cg" style="margin-bottom:0">
+      <label>Hammer floor (AI portfolio)</label>
+      <div class="cr"><input type="range" id="r-floor" min="100000" max="600000" step="10000" value="250000"><span class="cv" id="o-floor" style="color:var(--text2)">HK$250k</span></div>
+    </div>
+  </div>
+  <div class="ecard">
+    <div class="cg" style="margin-bottom:0">
+      <label>Time horizon (3–5 yrs)</label>
+      <div class="cr"><input type="range" id="r-years" min="3" max="5" step="1" value="5"><span class="cv" id="o-years" style="color:var(--base-l)">5 yrs</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONVICTION WARNING (dynamic) -->
+<div class="conviction-box" id="conviction-box" style="display:none">
+  <div class="conviction-title">⚠ Conviction Override Warning — Bull Displacement Trigger Zone</div>
+  <div class="conviction-body" id="conviction-text"></div>
+</div>
+
+<!-- LIQUID METRICS -->
+<div class="mrow">
+  <div class="mc"><div class="ml">Bull (Disrupt)</div><div class="mv" id="m-bull" style="color:var(--bull-l)">—</div><div class="ms" id="m-bull-s">—</div></div>
+  <div class="mc"><div class="ml">Bull (Opt)</div><div class="mv" id="m-bullopt" style="color:var(--bullopt-l)">—</div><div class="ms" id="m-bullopt-s">—</div></div>
+  <div class="mc"><div class="ml">Base</div><div class="mv" id="m-base" style="color:var(--base-l)">—</div><div class="ms" id="m-base-s">—</div></div>
+  <div class="mc"><div class="ml">Bear</div><div class="mv" id="m-bear" style="color:var(--bear-l)">—</div><div class="ms" id="m-bear-s">—</div></div>
+  <div class="mc"><div class="ml">Worst</div><div class="mv" id="m-worst" style="color:var(--worst-l)">—</div><div class="ms" id="m-worst-s">—</div></div>
+</div>
+
+<!-- MAIN CHART -->
+<div class="chart-container">
+  <div class="chart-header">
+    <span class="ctitle">Liquid portfolio trajectory — AI + BRK/B</span>
+    <div class="legend" id="legend1">
+      <span class="li" data-chart="1" data-label="Bull (Disrupt)"><span class="ls" style="background:#1D9E75"></span>Bull</span>
+      <span class="li" data-chart="1" data-label="Bull (Opt)"><span class="ls" style="background:#00C896"></span>Bull (Opt)</span>
+      <span class="li" data-chart="1" data-label="Base"><span class="ls" style="background:#7F77DD"></span>Base</span>
+      <span class="li" data-chart="1" data-label="Bear"><span class="ls" style="background:#EF9F27"></span>Bear</span>
+      <span class="li" data-chart="1" data-label="Worst"><span class="ls" style="background:#E24B4A"></span>Worst</span>
+      <span class="li" data-chart="1" data-label="AI Bull"><span class="ls" style="background:#1D9E75"></span>AI Bull</span>
+      <span class="li" data-chart="1" data-label="AI Bull Opt"><span class="ls" style="background:#00C896"></span>AI Bull Opt</span>
+      <span class="li" data-chart="1" data-label="AI Base"><span class="ls" style="background:#7F77DD"></span>AI Base</span>
+      <span class="li" data-chart="1" data-label="AI Bear"><span class="ls" style="background:#EF9F27"></span>AI Bear</span>
+      <span class="li" data-chart="1" data-label="AI Worst"><span class="ls" style="background:#E24B4A"></span>AI Worst</span>
+      <span class="li" data-chart="1" data-label="BRK/B"><span class="ls" style="background:#378ADD"></span>BRK/B</span>
+      <span class="li" data-chart="1" data-label="Cash"><span class="ls" style="background:#B4B2A9"></span>Cash</span>
+      <span class="li" data-chart="1" data-label="Floor"><span class="ls" style="background:#888780"></span>Floor</span>
+    </div>
+  </div>
+  <p style="font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:.875rem;letter-spacing:.04em">tap legend to toggle lines</p>
+  <div class="tab-row">
+    <button class="tab-btn active" data-view="combined">AI+BRK/B</button>
+    <button class="tab-btn" data-view="split">Split</button>
+    <button class="tab-btn" data-view="networth">Total liquid</button>
+  </div>
+  <div class="chart-wrap"><canvas id="chart1"></canvas></div>
+</div>
+
+<!-- SCENARIO CARDS -->
+<div class="sg" id="sg"></div>
+<div class="insight-bar" id="ib"></div>
+
+<!-- ILLIQUID SECTION -->
+<div class="section-div"><span>Illiquid assets — context only, excluded from simulation</span></div>
+<p class="illiq-note">Property and MPF are not deployable capital. Shown for total net worth context only.</p>
+<div class="illiq-engines">
+  <div class="ecard illiq">
+    <div class="etag tag-prop">Property (co-owned)</div>
+    <div class="cg"><label>Current value</label>
+      <div class="cr"><input type="range" id="r-prop" min="500000" max="5000000" step="50000" value="1500000"><span class="cv" id="o-prop" style="color:var(--prop-l)">HK$1.5M</span></div>
+    </div>
+  </div>
+  <div class="ecard illiq">
+    <div class="etag tag-mpf">MPF</div>
+    <div class="cg"><label>Current value</label>
+      <div class="cr"><input type="range" id="r-mpf" min="100000" max="2000000" step="50000" value="600000"><span class="cv" id="o-mpf" style="color:var(--mpf-l)">HK$600k</span></div>
+    </div>
+  </div>
+</div>
+<div class="ecard illiq" style="margin-bottom:1rem">
+  <div class="cg" style="margin-bottom:0"><label>Annual growth rate (both)</label>
+    <div class="cr"><input type="range" id="r-igrow" min="2" max="10" step="0.5" value="5"><span class="cv" id="o-igrow" style="color:var(--text2)">5%/yr</span></div>
+  </div>
+</div>
+<div class="mrow" style="grid-template-columns:1fr 1fr 1fr 1fr">
+  <div class="mc illiq-mc"><div class="ml">Property (yr end)</div><div class="mv" id="m-prop" style="color:var(--prop-l)">—</div><div class="ms">co-owned, illiquid</div></div>
+  <div class="mc illiq-mc"><div class="ml">MPF (yr end)</div><div class="mv" id="m-mpf-val" style="color:var(--mpf-l)">—</div><div class="ms">locked til retirement</div></div>
+  <div class="mc illiq-mc"><div class="ml">Illiquid total</div><div class="mv" id="m-illiq" style="color:var(--text2)">—</div><div class="ms">vs. HK$2.1M today</div></div>
+  <div class="mc illiq-mc"><div class="ml">Growth</div><div class="mv" id="m-igrowth" style="color:var(--text2)">—</div><div class="ms">from compounding</div></div>
+</div>
+
+<div class="chart-container" style="background:rgba(20,20,24,.6);border-color:rgba(255,255,255,.05)">
+  <div class="chart-header">
+    <span class="ctitle">Illiquid asset growth (deterministic)</span>
+    <div class="legend" id="legend2">
+      <span class="li" data-chart="2" data-label="Property"><span class="ls" style="background:#D4537E"></span>Property</span>
+      <span class="li" data-chart="2" data-label="MPF"><span class="ls" style="background:#BA7517"></span>MPF</span>
+      <span class="li" data-chart="2" data-label="Combined"><span class="ls" style="background:#888780"></span>Combined</span>
+    </div>
+  </div>
+  <p style="font-family:var(--mono);font-size:9px;color:var(--text3);margin-bottom:.875rem;letter-spacing:.04em">tap legend to toggle lines</p>
+  <div class="chart-wrap"><canvas id="chart2"></canvas></div>
+</div>
+
+<div class="chart-container" style="background:rgba(20,20,24,.6);border-color:rgba(255,255,255,.05)">
+  <div class="chart-header"><span class="ctitle">Total net worth at horizon — liquid + illiquid</span></div>
+  <table class="nw-table" id="nw-table"></table>
+</div>
+
+<div class="footer">
+  Bull (Displacement): blended +56% yr1, +67% yr2 (lev sleeve drifts 32%→44%), plateau yr3, social crisis –60% yr4, recovery +22% yr5<br>
+  Bull (Opt): 3-tranche de-leveraging HK$2M/2.5M/2.8M → ~80% stable → effective correction ~–35% · Base: +22–25%/yr<br>
+  Bear: –50% yr1 then recovery · Worst: –55%/–28% slow grind · Not financial advice
+</div>
+
+<script>
+const fmtK=v=>{v=Math.round(v);if(v>=1000000)return'HK$'+(v/1000000).toFixed(2)+'M';return'HK$'+Math.round(v/1000)+'k'};
+const pct=(e,s)=>{const p=(e-s)/s*100;return(p>=0?'+':'')+Math.round(p)+'%'};
+
+const AI_RATES={
+  bull:    [0.56,0.67,0.00,-0.60,0.22,0.20,0.22,0.22,0.22,0.20],
+  bullopt: [0.56,0.67,0.00,-0.60,0.22,0.20,0.22,0.22,0.22,0.20],
+  base:    [0.22,0.25,0.24,0.23,0.22,0.20,0.20,0.19,0.19,0.18],
+  bear:    [-0.50,0.05,0.20,0.18,0.17,0.16,0.16,0.15,0.15,0.14],
+  worst:   [-0.55,-0.28,0.10,0.14,0.14,0.13,0.13,0.12,0.12,0.12]
+};
+
+const META={
+  bull:   {label:'Bull — AI Displacement',color:'#1D9E75',light:'#5DCAA5',desc:'AI displaces calibre-level knowledge workers. QQQ +40–45%/yr. Blended +56%/+67% yrs 1–2 as lev sleeve drifts 32%→44%. Social crisis correction –60% yr4. No mechanics — conviction hold. Ends below optimised bull.'},
+  bullopt:{label:'Bull (Optimised)',color:'#00C896',light:'#7FEDD4',desc:'Same displacement. 3-tranche de-leveraging at HK$2M/2.5M/2.8M. ~80% stable before –60% hit. Effective correction ~–35%. Outperforms all scenarios at yr5. Mechanics are the difference.'},
+  base:   {label:'Base — Steady Adoption',color:'#7F77DD',light:'#AFA9EC',desc:'55–65th percentile of all universes from 2017. AI advances but pace allows adaptation. Most likely single outcome. Conviction hold is optimal — no de-leveraging needed.'},
+  bear:   {label:'Bear — Correction',color:'#EF9F27',light:'#FAC775',desc:'Sharp –50% correction yr1. Valuation reset + macro shock. Vault seal. BRK/B + cash accumulate through the trough.'},
+  worst:  {label:'Worst — AI Winter',color:'#E24B4A',light:'#F09595',desc:'Multi-year collapse –55%/–28%. AI winter or regulatory overreaction. Survival mode. Income shield + illiquid assets are the bedrock.'}
+};
+
+function simAI(start,rates,n){
+  let v=start;const pts=[v];let trough=v;
+  for(let i=0;i<n;i++){const r=i<rates.length?rates[i]:rates[rates.length-1];v=v*(1+r);if(v<trough)trough=v;pts.push(v);}
+  return{pts,trough};
+}
+
+function simBullOpt(start,rates,n){
+  const CORRECTION_YR=3,STABLE_CORR=0.42,STABLE_UP=0.68;
+  const TRIGGERS=[{threshold:2000000,rotateOfLev:0.50},{threshold:2500000,rotateOfLev:0.40},{threshold:2800000,rotateOfLev:0.50}];
+  let triggered=[false,false,false];
+  let levV=start*0.32,stabV=start*0.68,preTrigger=true,total=start;
+  const pts=[Math.round(total)];let trough=total;
+  for(let i=0;i<n;i++){
+    const r=i<rates.length?rates[i]:rates[rates.length-1];
+    if(preTrigger){
+      total=total*(1+r);
+      if(total>=TRIGGERS[0].threshold){
+        preTrigger=false;triggered[0]=true;
+        levV=total*0.32*0.50;stabV=total-total*0.32*0.50;total=levV+stabV;
+      }
+    } else {
+      const curr=levV+stabV;
+      for(let t=1;t<TRIGGERS.length;t++){
+        if(!triggered[t]&&curr>=TRIGGERS[t].threshold){triggered[t]=true;const rot=levV*TRIGGERS[t].rotateOfLev;levV-=rot;stabV+=rot;}
+      }
+      const rStab=i===CORRECTION_YR?r*STABLE_CORR:r*STABLE_UP;
+      levV=levV*(1+r);stabV=stabV*(1+rStab);total=levV+stabV;
+    }
+    const rounded=Math.round(total);if(rounded<trough)trough=rounded;pts.push(rounded);
+  }
+  return{pts,trough};
+}
+
+function simBRKB(m,rate,n){const mr=rate/12;let v=0;const pts=[0];for(let i=0;i<n;i++){for(let j=0;j<12;j++)v=v*(1+mr)+m;pts.push(v);}return pts;}
+function simCash(m,n){let v=0;const pts=[0];for(let i=0;i<n;i++){v+=m*12;pts.push(v);}return pts;}
+function simFixed(start,rate,n){let v=start;const pts=[v];for(let i=0;i<n;i++){v=v*(1+rate);pts.push(v);}return pts;}
+
+const gc='rgba(255,255,255,0.05)',tc='#555450',mono='DM Mono';
+function makeYAxis(){return{ticks:{color:tc,font:{family:mono,size:10},callback:v=>{if(v>=1000000)return'HK$'+(v/1000000).toFixed(1)+'M';if(v>=1000)return'HK$'+Math.round(v/1000)+'k';return'HK$'+Math.round(v);}},grid:{color:gc},border:{color:'rgba(255,255,255,0.07)'},min:0};}
+function makeXAxis(){return{ticks:{color:tc,font:{family:mono,size:9},autoSkip:false,maxRotation:35,minRotation:0},grid:{color:gc},border:{color:'rgba(255,255,255,0.07)'}};}
+const tooltipCfg={backgroundColor:'#1c1c22',borderColor:'rgba(255,255,255,0.12)',borderWidth:.5,titleColor:'#888780',bodyColor:'#f0efe8',titleFont:{family:mono,size:10},bodyFont:{family:mono,size:11},callbacks:{label:ctx=>' '+ctx.dataset.label+': HK$'+Math.round(ctx.raw).toLocaleString()}};
+
+let chart1=null,chart2=null,currentView='combined';
+const hidden1={},hidden2={};
+
+function update(){
+  const start  =+document.getElementById('r-start').value;
+  const floor  =+document.getElementById('r-floor').value;
+  const numYrs =+document.getElementById('r-years').value;
+  const brkbM  =+document.getElementById('r-brkb').value;
+  const brate  =+document.getElementById('r-brate').value/100;
+  const cashM  =+document.getElementById('r-cash').value;
+  const propV  =+document.getElementById('r-prop').value;
+  const mpfV   =+document.getElementById('r-mpf').value;
+  const igrow  =+document.getElementById('r-igrow').value/100;
+
+  document.getElementById('o-start').textContent='HK$'+Math.round(start/1000)+'k';
+  document.getElementById('o-floor').textContent='HK$'+Math.round(floor/1000)+'k';
+  document.getElementById('o-years').textContent=numYrs+' yr'+(numYrs>1?'s':'');
+  document.getElementById('o-brkb').textContent='HK$'+Math.round(brkbM/1000)+'k';
+  document.getElementById('o-brate').textContent=Math.round(brate*100)+'%/yr';
+  document.getElementById('o-cash').textContent='HK$'+Math.round(cashM/1000)+'k';
+  document.getElementById('o-prop').textContent=fmtK(propV);
+  document.getElementById('o-mpf').textContent=fmtK(mpfV);
+  document.getElementById('o-igrow').textContent=(igrow*100).toFixed(1)+'%/yr';
+
+  const midLabels=['Jun 2026','Jun 2027','Jun 2028','Jun 2029','Jun 2030','Jun 2031','Jun 2032','Jun 2033','Jun 2034','Jun 2035','Jun 2036'];
+  const labels=Array.from({length:numYrs+1},(_,i)=>midLabels[i]);
+
+  const brkbPts=simBRKB(brkbM,brate,numYrs);
+  const cashPts=simCash(cashM,numYrs);
+  const propPts=simFixed(propV,igrow,numYrs);
+  const mpfPts=simFixed(mpfV,igrow,numYrs);
+
+  const aiR={};
+  for(const k of['bull','base','bear','worst'])aiR[k]=simAI(start,AI_RATES[k],numYrs);
+  aiR.bullopt=simBullOpt(start,AI_RATES.bull,numYrs);
+
+  const combined={};
+  for(const k of['bull','bullopt','base','bear','worst']){
+    const src=k==='bullopt'?aiR.bullopt:aiR[k];
+    const pts=src.pts.map((v,i)=>Math.round(v+brkbPts[i]));
+    const trough=Math.min(...pts);
+    combined[k]={pts,trough};
+  }
+  const liquidTotal={};
+  for(const k of['bull','bullopt','base','bear','worst']){
+    const src=k==='bullopt'?aiR.bullopt:aiR[k];
+    liquidTotal[k]=src.pts.map((v,i)=>Math.round(v+brkbPts[i]+cashPts[i]));
+  }
+
+  const totalBRKB=brkbM*12*numYrs;
+  const totalCash=cashM*12*numYrs;
+  const origTotal=start+totalBRKB+totalCash;
+
+  for(const[k,id,sid]of[['bull','m-bull','m-bull-s'],['bullopt','m-bullopt','m-bullopt-s'],['base','m-base','m-base-s'],['bear','m-bear','m-bear-s'],['worst','m-worst','m-worst-s']]){
+    const e=liquidTotal[k][numYrs];
+    document.getElementById(id).textContent=fmtK(e);
+    document.getElementById(sid).textContent=pct(e,origTotal)+' vs. invested';
+  }
+
+  // Conviction warning — activates when bull yr2 projection crosses 1.8M
+  const bullYr2=aiR.bull.pts[Math.min(2,numYrs)];
+  const convBox=document.getElementById('conviction-box');
+  if(bullYr2>=1800000){
+    convBox.style.display='block';
+    document.getElementById('conviction-text').innerHTML=`Bull displacement portfolio projects <strong>${fmtK(bullYr2)}</strong> by Jun 2028. If you are reading this at that checkpoint — <strong>the person who wrote this rule in Jun 2026 must outrank the person reading it now.</strong> Your conviction will generate sophisticated reasons to delay. Execute the HK$2M → 2.5M → 2.8M rotation tranches regardless of how intact the thesis feels.`;
+  } else {
+    convBox.style.display='none';
+  }
+
+  const propEnd=propPts[numYrs],mpfEnd=mpfPts[numYrs];
+  const illiqEnd=propEnd+mpfEnd,illiqStart=propV+mpfV;
+  document.getElementById('m-prop').textContent=fmtK(propEnd);
+  document.getElementById('m-mpf-val').textContent=fmtK(mpfEnd);
+  document.getElementById('m-illiq').textContent=fmtK(illiqEnd);
+  document.getElementById('m-igrowth').textContent=fmtK(illiqEnd-illiqStart);
+
+  const floorData=Array(numYrs+1).fill(floor);
+
+  let ds1=[];
+  if(currentView==='combined'){
+    ds1=[
+      {label:'Bull (Disrupt)',data:combined.bull.pts,   borderColor:'#1D9E75',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#1D9E75',tension:0.35,fill:false,borderDash:[]},
+      {label:'Bull (Opt)',   data:combined.bullopt.pts, borderColor:'#00C896',borderWidth:2.5,pointRadius:2.5,pointBackgroundColor:'#00C896',tension:0.35,fill:false,borderDash:[7,2]},
+      {label:'Base',         data:combined.base.pts,    borderColor:'#7F77DD',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#7F77DD',tension:0.35,fill:false,borderDash:[6,3]},
+      {label:'Bear',         data:combined.bear.pts,    borderColor:'#EF9F27',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#EF9F27',tension:0.35,fill:false,borderDash:[4,4]},
+      {label:'Worst',        data:combined.worst.pts,   borderColor:'#E24B4A',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#E24B4A',tension:0.35,fill:false,borderDash:[2,3]},
+      {label:'BRK/B',data:brkbPts.map(v=>Math.round(v)),borderColor:'rgba(55,138,221,.6)',borderWidth:1.5,pointRadius:1.5,tension:0.3,fill:false,borderDash:[3,3]},
+      {label:'Cash', data:cashPts.map(v=>Math.round(v)),borderColor:'rgba(180,178,169,.4)',borderWidth:1.5,pointRadius:0,tension:0,fill:false,borderDash:[4,4]},
+      {label:'Floor',data:floorData,borderColor:'rgba(180,178,169,.2)',borderWidth:1,pointRadius:0,tension:0,fill:false,borderDash:[8,5]}
+    ];
+  } else if(currentView==='split'){
+    ds1=[
+      {label:'AI Bull',    data:aiR.bull.pts.map(v=>Math.round(v)),   borderColor:'#1D9E75',borderWidth:2,  pointRadius:2,tension:0.35,fill:false,borderDash:[]},
+      {label:'AI Bull Opt',data:aiR.bullopt.pts.map(v=>Math.round(v)),borderColor:'#00C896',borderWidth:2.5,pointRadius:2,tension:0.35,fill:false,borderDash:[7,2]},
+      {label:'AI Base',    data:aiR.base.pts.map(v=>Math.round(v)),   borderColor:'#7F77DD',borderWidth:2,  pointRadius:2,tension:0.35,fill:false,borderDash:[6,3]},
+      {label:'AI Bear',    data:aiR.bear.pts.map(v=>Math.round(v)),   borderColor:'#EF9F27',borderWidth:2,  pointRadius:2,tension:0.35,fill:false,borderDash:[4,4]},
+      {label:'AI Worst',   data:aiR.worst.pts.map(v=>Math.round(v)),  borderColor:'#E24B4A',borderWidth:2,  pointRadius:2,tension:0.35,fill:false,borderDash:[2,3]},
+      {label:'BRK/B',data:brkbPts.map(v=>Math.round(v)),borderColor:'#378ADD',borderWidth:2.5,pointRadius:2.5,pointBackgroundColor:'#378ADD',tension:0.3,fill:false,borderDash:[]},
+      {label:'Cash', data:cashPts.map(v=>Math.round(v)),borderColor:'#B4B2A9',borderWidth:2,  pointRadius:1.5,pointBackgroundColor:'#B4B2A9',tension:0,fill:false,borderDash:[]},
+      {label:'Floor',data:floorData,borderColor:'rgba(180,178,169,.2)',borderWidth:1,pointRadius:0,tension:0,fill:false,borderDash:[8,5]}
+    ];
+  } else {
+    ds1=[
+      {label:'Bull (Disrupt)',data:liquidTotal.bull,   borderColor:'#1D9E75',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#1D9E75',tension:0.35,fill:false,borderDash:[]},
+      {label:'Bull (Opt)',   data:liquidTotal.bullopt, borderColor:'#00C896',borderWidth:2.5,pointRadius:2.5,pointBackgroundColor:'#00C896',tension:0.35,fill:false,borderDash:[7,2]},
+      {label:'Base',         data:liquidTotal.base,    borderColor:'#7F77DD',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#7F77DD',tension:0.35,fill:false,borderDash:[6,3]},
+      {label:'Bear',         data:liquidTotal.bear,    borderColor:'#EF9F27',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#EF9F27',tension:0.35,fill:false,borderDash:[4,4]},
+      {label:'Worst',        data:liquidTotal.worst,   borderColor:'#E24B4A',borderWidth:2,  pointRadius:2.5,pointBackgroundColor:'#E24B4A',tension:0.35,fill:false,borderDash:[2,3]}
+    ];
+  }
+
+  if(chart1){chart1.data.labels=labels;chart1.data.datasets=ds1;chart1.update('none');}
+  else chart1=new Chart(document.getElementById('chart1'),{type:'line',data:{labels,datasets:ds1},options:{responsive:true,maintainAspectRatio:false,animation:{duration:120},plugins:{legend:{display:false},tooltip:tooltipCfg},scales:{x:makeXAxis(),y:makeYAxis()}}});
+
+  const illiqCombined=propPts.map((v,i)=>Math.round(v+mpfPts[i]));
+  const ds2=[
+    {label:'Property',data:propPts.map(v=>Math.round(v)),borderColor:'#D4537E',borderWidth:2,pointRadius:2,pointBackgroundColor:'#D4537E',tension:0.3,fill:false,borderDash:[]},
+    {label:'MPF',     data:mpfPts.map(v=>Math.round(v)), borderColor:'#BA7517',borderWidth:2,pointRadius:2,pointBackgroundColor:'#BA7517',tension:0.3,fill:false,borderDash:[5,3]},
+    {label:'Combined',data:illiqCombined,borderColor:'rgba(180,178,169,.5)',borderWidth:1.5,pointRadius:1.5,tension:0.3,fill:false,borderDash:[3,3]}
+  ];
+  if(chart2){chart2.data.labels=labels;chart2.data.datasets=ds2;chart2.update('none');}
+  else chart2=new Chart(document.getElementById('chart2'),{type:'line',data:{labels,datasets:ds2},options:{responsive:true,maintainAspectRatio:false,animation:{duration:120},plugins:{legend:{display:false},tooltip:tooltipCfg},scales:{x:makeXAxis(),y:makeYAxis()}}});
+
+  // Scenario cards — 6 scenarios
+  const grid=document.getElementById('sg');
+  grid.innerHTML='';
+  for(const k of['bull','bullopt','base','bear','worst']){
+    const meta=META[k];
+    const src=k==='bullopt'?aiR.bullopt:aiR[k];
+    const endAI=Math.round(src.pts[numYrs]);
+    const endB=Math.round(brkbPts[numYrs]);
+    const endC=Math.round(cashPts[numYrs]);
+    const endLiq=endAI+endB+endC;
+    const trough=combined[k].trough;
+    const breaches=trough<floor;
+    let trHtml='';
+    if(['bear','worst'].includes(k)){const cls=breaches?'fw':'foa';const lb=breaches?'Floor breached':'Floor holds';trHtml=`<div class="strough ${cls}">trough ${fmtK(trough)} — ${lb}</div>`;}
+    else trHtml=`<div class="strough fo">Floor: well clear</div>`;
+    const card=document.createElement('div');
+    card.className='sc';
+    card.innerHTML=`<div class="st" style="color:${meta.light}">${meta.label}</div>
+<div class="se" style="color:${meta.light}">${fmtK(endLiq)}</div>
+<div class="ss">AI ${fmtK(endAI)} · BRK/B ${fmtK(endB)} · Cash ${fmtK(endC)}</div>
+<div class="sp" style="color:${meta.color}">${pct(endLiq,origTotal)} vs. invested</div>
+<div class="sd">${meta.desc}</div>${trHtml}`;
+    grid.appendChild(card);
+  }
+
+  // NW table
+  const tbl=document.getElementById('nw-table');
+  const illiqFinal=Math.round(propEnd+mpfEnd);
+  const rows=[
+    ['Bull (Disrupt)','#5DCAA5',liquidTotal.bull[numYrs]],
+    ['Bull (Opt)',    '#7FEDD4',liquidTotal.bullopt[numYrs]],
+    ['Base',          '#AFA9EC',liquidTotal.base[numYrs]],
+    ['Bear',          '#FAC775',liquidTotal.bear[numYrs]],
+    ['Worst',         '#F09595',liquidTotal.worst[numYrs]],
+  ];
+  tbl.innerHTML=`<thead><tr><th>Scenario</th><th>Liquid</th><th>Property</th><th>MPF</th><th>Total NW</th></tr></thead>
+<tbody>${rows.map(([name,color,liq])=>`<tr><td style="color:${color}">${name}</td><td>${fmtK(liq)}</td><td style="color:var(--prop-l)">${fmtK(propEnd)}</td><td style="color:var(--mpf-l)">${fmtK(mpfEnd)}</td><td style="color:var(--text)">${fmtK(liq+illiqFinal)}</td></tr>`).join('')}
+<tr class="total-row"><td colspan="4">Illiquid subtotal</td><td>${fmtK(illiqFinal)}</td></tr></tbody>`;
+
+  document.getElementById('ib').innerHTML=`In the bear and worst scenarios BRK/B + cash keep accumulating regardless of what the AI portfolio does — they're the structural components that keep the hammer above <span>HK$${Math.round(floor/1000)}k</span> and prevent forced liquidation. The illiquid backstop of <span>${fmtK(illiqEnd)}</span> compounds silently in the background across all scenarios.`;
+
+  requestAnimationFrame(()=>{syncLegend1();syncLegend2();});
+}
+
+function syncLegend1(){
+  if(!chart1)return;
+  const present=new Set(chart1.data.datasets.map(d=>d.label));
+  document.querySelectorAll('#legend1 .li').forEach(el=>{
+    const lbl=el.dataset.label;
+    if(!present.has(lbl)){el.style.display='none';return;}
+    el.style.display='';
+    const idx=chart1.data.datasets.findIndex(d=>d.label===lbl);
+    const isH=!!hidden1[lbl];
+    el.classList.toggle('off',isH);
+    chart1.getDatasetMeta(idx).hidden=isH;
+  });
+  chart1.update('none');
+}
+function syncLegend2(){
+  if(!chart2)return;
+  document.querySelectorAll('#legend2 .li').forEach(el=>{
+    const lbl=el.dataset.label;
+    const idx=chart2.data.datasets.findIndex(d=>d.label===lbl);
+    if(idx===-1){el.style.display='none';return;}
+    el.style.display='';
+    const isH=!!hidden2[lbl];
+    el.classList.toggle('off',isH);
+    chart2.getDatasetMeta(idx).hidden=isH;
+  });
+  chart2.update('none');
+}
+
+document.getElementById('legend1').addEventListener('click',e=>{
+  const li=e.target.closest('.li');if(!li)return;
+  hidden1[li.dataset.label]=!hidden1[li.dataset.label];syncLegend1();
+});
+document.getElementById('legend2').addEventListener('click',e=>{
+  const li=e.target.closest('.li');if(!li)return;
+  hidden2[li.dataset.label]=!hidden2[li.dataset.label];syncLegend2();
+});
+
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');currentView=btn.dataset.view;update();
+  });
+});
+
+['r-start','r-floor','r-years','r-brkb','r-brate','r-cash','r-prop','r-mpf','r-igrow'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',update);
+});
+
+update();
+</script>
+</body>
+</html>
